@@ -1514,6 +1514,19 @@
       "status": "ok",
       "source": "schedule",
       "errors": []
+    },
+    {
+      "timestamp": "2026-11-29T05:19:20+09:00",
+      "counts": {
+        "1200294": 1027,
+        "1204144": 897,
+        "1210880": 919,
+        "1212154": 551,
+        "1214606": 269
+      },
+      "status": "ok",
+      "source": "schedule",
+      "errors": []
     }
   ],
   "baseline": {
