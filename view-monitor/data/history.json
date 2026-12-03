@@ -1709,6 +1709,19 @@
       "status": "ok",
       "source": "schedule",
       "errors": []
+    },
+    {
+      "timestamp": "2026-12-03T23:36:41+09:00",
+      "counts": {
+        "1200294": 1067,
+        "1204144": 960,
+        "1210880": 978,
+        "1212154": 580,
+        "1214606": 286
+      },
+      "status": "ok",
+      "source": "workflow_dispatch",
+      "errors": []
     }
   ],
   "baseline": {
