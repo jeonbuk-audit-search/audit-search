@@ -1843,6 +1843,24 @@
         "목록 3쪽 HTTP 접속 실패: Remote end closed connection without response",
         "게시판에서 찾지 못한 글: 1200294, 1204144, 1210880, 1212154, 1214606"
       ]
+    },
+    {
+      "timestamp": "2026-12-05T20:47:43+09:00",
+      "counts": {
+        "1200294": null,
+        "1204144": null,
+        "1210880": null,
+        "1212154": null,
+        "1214606": null
+      },
+      "status": "error",
+      "source": "schedule",
+      "errors": [
+        "목록 1쪽 HTTP 접속 실패: Remote end closed connection without response",
+        "목록 2쪽 HTTP 접속 실패: Remote end closed connection without response",
+        "목록 3쪽 HTTP 접속 실패: Remote end closed connection without response",
+        "게시판에서 찾지 못한 글: 1200294, 1204144, 1210880, 1212154, 1214606"
+      ]
     }
   ],
   "baseline": {
