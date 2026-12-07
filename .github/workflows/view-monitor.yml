@@ -32,6 +32,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Collect public board counts
+        id: collector
         continue-on-error: true
         run: |
           cd view-monitor
@@ -79,3 +80,8 @@ jobs:
       - name: Publish dashboard
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Report source collection failure
+        if: ${{ steps.collector.outcome == 'failure' }}
+        run: |
+          echo "::error title=JBE source connection failure::Collector could not fetch the education-office public listing; dashboard was deployed with failure status and last good counts."
+          exit 1
