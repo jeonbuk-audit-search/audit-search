@@ -119,6 +119,11 @@ def main():
             values.update({x["id"]:x["views"] for x in p.rows})
         except Exception as exc:
             errors.append(str(exc))
+            # If the first page cannot be reached at all, trying page 2 and
+            # page 3 only adds needless connections to the inaccessible host.
+            if page == 1:
+                errors.append("교육청 원본 사이트 접속 오류로 후속 페이지 조회를 중단했습니다.")
+                break
         if page < 3 and len(values) < len(ITEMS):
             time.sleep(1.2)
     missing = IDS - values.keys()
