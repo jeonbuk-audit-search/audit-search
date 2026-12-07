@@ -69,6 +69,13 @@ main{max-width:1150px;padding:28px 16px 72px;margin:auto}.eyebrow{color:#87eabb;
 @media(max-width:450px){.daily-stats{gap:6px}.daily-stat{padding:11px 8px}.daily-stat small{font-size:10px}.daily-stat strong{font-size:20px}.daily-day{padding:13px}}
 .basis-note{display:block;color:#a5c7d9;margin-top:10px;font-size:12px;line-height:1.6}
 @media(max-width:800px){.cards .card:last-child:nth-child(odd){grid-column:span 2}}
+.source-alert{padding:18px;border-radius:16px;border:1px solid #b46c5e;background:linear-gradient(135deg,#492c30,#382a34);margin:15px 0;color:#ffe5db;line-height:1.7}
+.source-alert[hidden]{display:none}
+.source-alert .alerttitle{font-size:17px;font-weight:850}
+.source-alert p{color:#f4d6ce;font-size:13px;margin:8px 0}
+.source-alert .alertmeta{font-size:12px;color:#eec6bb}
+.source-alert .alertlinks{display:flex;flex-wrap:wrap;gap:12px;margin-top:13px}
+.source-alert a{color:#b8e7ff;font-size:12px;text-decoration:underline}
 </style></head><body><main>
 <div class="top"><div><div class="eyebrow">BIG BOWL STUDIO · VIEW MONITOR</div><h1>큰그릇실장 <span style="color:#7de9bd">조회수 LIVE</span></h1><p>전북특별자치도교육청 · 내가 만든 프로그램 5종</p></div><span class="status" id="state">기록 확인 중</span></div>
 <div class="installbar" id="installbar">
@@ -77,7 +84,13 @@ main{max-width:1150px;padding:28px 16px 72px;margin:auto}.eyebrow{color:#87eabb;
 </div>
 <div id="installHelp" class="installhelp" hidden></div>
 <div id="stale" class="stale" hidden></div>
-<section class="hero"><div><small>프로그램 누적 조회수 합계 (<span id="totalBasis">확인 중</span>)</small><div class="total" id="total">—</div><small id="checked">최근 확인 기록을 불러오는 중</small><small id="compareNote" class="basis-note"></small></div><div class="metrics"><div class="metric"><small>같은 기준 이전 수집 대비</small><b id="change">—</b></div><div class="metric"><small>오늘 같은 기준 증가량</small><b id="today">—</b></div><div class="metric"><small>기록 횟수</small><b id="attempts">—</b></div><div class="metric"><small>예약 설정 간격</small><b>30분</b></div></div></section>
+<section id="sourceAlert" class="source-alert" hidden aria-live="polite">
+  <div class="alerttitle">교육청 원본 사이트 연결 실패 · 조회수 수집 중단</div>
+  <p id="sourceDetail">교육청 사이트에 연결할 수 없어 새로운 조회수를 가져오지 못했습니다.</p>
+  <div class="alertmeta" id="sourceMeta"></div>
+  <div class="alertlinks"><a href="https://www.jbe.go.kr/board/list.jbe?boardId=BBS_0000683&amp;menuCd=DOM_000000106011002002" target="_blank" rel="noopener">교육청 게시판 확인</a><a href="https://github.com/jeonbuk-audit-search/audit-search/actions/workflows/view-monitor.yml" target="_blank" rel="noopener">수집 실행 로그</a></div>
+</section>
+<section class="hero"><div><small id="heroLabel">프로그램 누적 조회수 합계 (<span id="totalBasis">확인 중</span>)</small><div class="total" id="total">—</div><small id="checked">최근 확인 기록을 불러오는 중</small><small id="compareNote" class="basis-note"></small></div><div class="metrics"><div class="metric"><small>같은 기준 이전 수집 대비</small><b id="change">—</b></div><div class="metric"><small>오늘 같은 기준 증가량</small><b id="today">—</b></div><div class="metric"><small>기록 횟수</small><b id="attempts">—</b></div><div class="metric"><small>예약 설정 간격</small><b>30분</b></div></div></section>
 <div class="scheduleline" id="scheduleStatus">정기 예약 실행 여부 확인 중…</div>
 <div class="buttons"><button class="btn primary" onclick="load()">↻ 저장 기록 불러오기</button><a class="btn" href="https://github.com/jeonbuk-audit-search/audit-search/actions/workflows/view-monitor.yml" target="_blank" rel="noopener">↗ 지금 수집 실행</a><a id="csv" class="btn" target="_blank" rel="noopener">↓ 이력 CSV</a><button onclick="downloadHistory()">↓ JSON 저장</button></div>
 <div class="cards" id="cards"></div>
@@ -205,14 +218,28 @@ function render(){
  const prev=last?good.filter(x=>basisCount(x)===basisCount(last)).at(-2)||null:null;
  const ref=!last?{counts:history.baseline?.counts}:null,disp=last||ref;
  const age=last?Math.round((Date.now()-new Date(last.timestamp).getTime())/60000):null;
+ const latestAttempt=[...all].sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp))[0]||null;
+ const lastFailed=latestAttempt&&latestAttempt.status!=='ok';
+ let consecutiveFailures=0;
+ for(let i=all.length-1;i>=0&&all[i].status!=='ok';i--)consecutiveFailures++;
+ const sourceIsUnreachable=lastFailed&&latestAttempt.errors?.some(x=>/Remote end closed|접속 실패|Connection|timeout|HTTP|refused|unable to fetch/i.test(x));
+ const issue=$('sourceAlert');
+ issue.hidden=!lastFailed;
+ if(lastFailed){
+   $('sourceDetail').textContent=sourceIsUnreachable
+      ?'교육청 게시판에서 연결을 종료해 새로운 조회수를 읽지 못하고 있습니다. GitHub 예약 실행은 계속 진행되지만 수집은 실패합니다.'
+      :'최근 교육청 조회에 실패했습니다. 새 수치가 확인될 때까지 이전 정상 수집값만 표시합니다.';
+   $('sourceMeta').textContent='최근 시도: '+when(latestAttempt.timestamp)+' · 마지막 정상 수집: '+(last?when(last.timestamp):'없음')+' · 연속 실패: '+consecutiveFailures+'회';
+ }
  const stale=age!==null&&age>45,warn=$('stale');
- warn.hidden=!stale;
- warn.innerHTML=stale?'마지막 조회가 '+age+'분 전입니다. <a href="https://github.com/jeonbuk-audit-search/audit-search/actions/workflows/view-monitor.yml" target="_blank" rel="noopener">지금 GitHub에서 수집 실행</a> 후 다시 불러오세요.':'';
+ warn.hidden=!stale||lastFailed;
+ warn.innerHTML=stale&&!lastFailed?'마지막 정상 조회 후 '+age+'분이 지났습니다. 교육청 사이트 접속 상태를 확인해 주세요.':'';
  const basis=basisCount(disp);
  $('totalBasis').textContent=basis?basis+'개 기준':'기록 없음';
+ $('heroLabel').textContent=lastFailed?'마지막 정상 수집값 (현재 조회수 아님)':'프로그램 누적 조회수 합계';
  $('compareNote').textContent=basis===5?'법령ON 추가 후 5개 합계입니다. 이전 4개 합계와 직접 비교하지 않습니다.':'과거 4개 프로그램 기준입니다. 법령ON 추가 이전에는 해당 조회수가 수집되지 않았습니다.';
  $('total').textContent=fmt(sum(disp))+'회';
- $('state').textContent=!all.length?'자동 수집 시작 전':all.at(-1)?.status==='ok'?(stale?'수집 지연 '+age+'분':'최근 수집 정상'):'최근 수집 실패/일부 실패';
+ $('state').textContent=!all.length?'자동 수집 시작 전':lastFailed?(sourceIsUnreachable?'교육청 원본 접속 실패':'최근 수집 실패'):(stale?'수집 지연 '+age+'분':'최근 수집 정상');
  const sourceLabels={schedule:'정기 자동 실행',workflow_dispatch:'수동 실행',push:'코드 변경 후 실행',manual_verified_public_listing:'게시판 직접 확인'};
  $('checked').textContent=last?'마지막 확인: '+when(last.timestamp)+' ('+(sourceLabels[last.source]||'수집 방식 미표시')+')':'초기 참고값 (실시간 갱신 아님)';
  $('attempts').textContent=fmt(all.length)+'회';
