@@ -100,10 +100,14 @@ def main():
                 if at.tzinfo is None:
                     at = at.replace(tzinfo=timezone(timedelta(hours=9)))
                 elapsed = (now - at.astimezone(timezone.utc)).total_seconds()
-                # New programs must be observed before rate-limiting collection.
-                if all(isinstance(prior.get("counts", {}).get(k), int) for k in IDS) and 0 <= elapsed < 25 * 60:
+                # Prefer recently successful domestic Windows collector.
+                # GitHub runners cannot currently reach the education-office source.
+                valid = all(isinstance(prior.get("counts", {}).get(k), int) for k in IDS)
+                allowed_gap = 45 * 60 if prior.get("source") == "local_windows" else 25 * 60
+                if valid and 0 <= elapsed < allowed_gap:
                     print("Recent successful observation", round(elapsed / 60, 1),
-                          "minutes ago; scheduled retry skipped.", flush=True)
+                          "minutes ago from", prior.get("source"),
+                          "; GitHub scheduled retry skipped.", flush=True)
                     return 0
                 break
         except (OSError, ValueError, KeyError, TypeError) as exc:
