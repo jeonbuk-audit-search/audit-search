@@ -2325,5 +2325,11 @@
       "1212154": 101
     },
     "label": "공식 게시판 목록의 이전 참고값. 자동 수집 성공 이력 아님."
+  },
+  "collection_options": {
+    "github_cloud": "fallback_only_when_local_unavailable",
+    "windows_local": "available_after_user_installs_collector",
+    "public_page_reads": "list_only",
+    "historical_records_preserved": true
   }
 }
