@@ -223,8 +223,9 @@ function render(){
  let consecutiveFailures=0;
  for(let i=all.length-1;i>=0&&all[i].status!=='ok';i--)consecutiveFailures++;
  const sourceIsUnreachable=lastFailed&&latestAttempt.errors?.some(x=>/Remote end closed|접속 실패|Connection|timeout|HTTP|refused|unable to fetch/i.test(x));
+ const domesticGood=last?.source==='local_windows'&&age!==null&&age<45;
  const issue=$('sourceAlert');
- issue.hidden=!lastFailed;
+ issue.hidden=!lastFailed||domesticGood;
  if(lastFailed){
    $('sourceDetail').textContent=sourceIsUnreachable
       ?'교육청 게시판에서 연결을 종료해 새로운 조회수를 읽지 못하고 있습니다. GitHub 예약 실행은 계속 진행되지만 수집은 실패합니다.'
@@ -236,10 +237,10 @@ function render(){
  warn.innerHTML=stale&&!lastFailed?'마지막 정상 조회 후 '+age+'분이 지났습니다. 교육청 사이트 접속 상태를 확인해 주세요.':'';
  const basis=basisCount(disp);
  $('totalBasis').textContent=basis?basis+'개 기준':'기록 없음';
- $('heroLabel').textContent=lastFailed?'마지막 정상 수집값 (현재 조회수 아님)':'프로그램 누적 조회수 합계';
+ $('heroLabel').textContent=lastFailed&&!domesticGood?'마지막 정상 수집값 (현재 조회수 아님)':domesticGood?'국내 PC 최신 수집값':'프로그램 누적 조회수 합계';
  $('compareNote').textContent=basis===5?'법령ON 추가 후 5개 합계입니다. 이전 4개 합계와 직접 비교하지 않습니다.':'과거 4개 프로그램 기준입니다. 법령ON 추가 이전에는 해당 조회수가 수집되지 않았습니다.';
  $('total').textContent=fmt(sum(disp))+'회';
- $('state').textContent=!all.length?'자동 수집 시작 전':lastFailed?(sourceIsUnreachable?'교육청 원본 접속 실패':'최근 수집 실패'):(stale?'수집 지연 '+age+'분':'최근 수집 정상');
+ $('state').textContent=!all.length?'자동 수집 시작 전':domesticGood?'국내 PC 수집 정상':lastFailed?(sourceIsUnreachable?'GitHub 서버 접속 실패':'최근 수집 실패'):(stale?'수집 지연 '+age+'분':'최근 수집 정상');
  const sourceLabels={schedule:'정기 자동 실행',workflow_dispatch:'수동 실행',push:'코드 변경 후 실행',manual_verified_public_listing:'게시판 직접 확인'};
  $('checked').textContent=last?'마지막 확인: '+when(last.timestamp)+' ('+(sourceLabels[last.source]||'수집 방식 미표시')+')':'초기 참고값 (실시간 갱신 아님)';
  $('attempts').textContent=fmt(all.length)+'회';
@@ -254,7 +255,7 @@ function render(){
    return '<article class="card"><small>PROGRAM '+String(i+1).padStart(2,'0')+'</small><h3>'+NAMES[i]+'</h3><strong>'+quantity+'</strong><small>'+suffix+'</small><span class="delta">'+(d===null?'동일 기준 이전 기록 없음':delta(d))+'</span><a href="https://www.jbe.go.kr/board/view.jbe?boardId=BBS_0000683&menuCd=DOM_000000106011002002&dataSid='+id+'" target="_blank" rel="noopener">교육청 원본 보기 ↗</a></article>';
  }).join('');
  $('history').innerHTML=all.length?[...all].reverse().slice(0,30).map(r=>'<tr><td>'+when(r.timestamp)+'</td>'+IDs.map(id=>'<td>'+fmt(r.counts?.[id])+'</td>').join('')+'<td>'+fmt(sum(r))+'</td><td>'+(basisCount(r)?basisCount(r)+'개':'—')+'</td><td>'+r.status+'</td></tr>').join(''):'<tr><td colspan="9">수집 이력이 아직 없습니다.</td></tr>';
- $('csv').href=ROOT+'history.csv';
+ $('csv').href='./data/history.csv';
  const scheduled=all.filter(r=>r.source==='schedule'&&r.status==='ok');
  const scheduleText=$('scheduleStatus');
  if(scheduleText){
