@@ -9,6 +9,7 @@ on:
       - '.github/workflows/view-monitor.yml'
       - 'view-monitor/site/index.html'
       - 'view-monitor/monitor.py'
+      - 'view-monitor/data/history.json'
 permissions:
   contents: write
   pages: write
@@ -32,12 +33,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: Collect public board counts
+        if: ${{ github.event_name != 'push' }}
         id: collector
         continue-on-error: true
         run: |
           cd view-monitor
           python monitor.py
       - name: Commit historical observations safely
+        if: ${{ github.event_name != 'push' }}
         run: |
           set -euo pipefail
           if git diff --quiet -- view-monitor/data/history.json; then
@@ -70,7 +73,7 @@ jobs:
         run: |
           mkdir -p view-monitor/site/data
           cp view-monitor/data/history.json view-monitor/site/data/history.json
-          cp view-monitor/data/history.csv view-monitor/site/data/history.csv
+          python view-monitor/export_history_csv.py view-monitor/data/history.json view-monitor/site/data/history.csv
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload dashboard
